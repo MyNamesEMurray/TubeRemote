@@ -1074,6 +1074,13 @@ struct ControlsPane: View {
                         HStack {
                             Text(clock(pos))
                             Spacer()
+                            if s.live == true {
+                                LivePill(atHead: s.liveHead == true) { client.send(.goLive) }
+                            } else {
+                                Text("-" + clock(max(s.duration - pos, 0)))
+                            }
+                        }
+                        .overlay {
                             if s.live != true, !(client.details?.info?.chapters ?? []).isEmpty {
                                 Button {
                                     Haptics.tap()
@@ -1086,12 +1093,6 @@ struct ControlsPane: View {
                                         .padding(.vertical, 4)
                                         .background(Color(.secondarySystemFill), in: Capsule())
                                 }
-                                Spacer()
-                            }
-                            if s.live == true {
-                                LivePill(atHead: s.liveHead == true) { client.send(.goLive) }
-                            } else {
-                                Text("-" + clock(max(s.duration - pos, 0)))
                             }
                         }
                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
