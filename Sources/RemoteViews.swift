@@ -1019,11 +1019,11 @@ struct ControlsPane: View {
                 }
                 .frame(width: usable * 0.4, height: rightHeight > 0 ? rightHeight : nil)
                 VStack(spacing: 2) {
-                    transportRow(s, pos).frame(maxWidth: 340).frame(height: 50)
+                    transportRow(s, pos).frame(maxWidth: 340).frame(height: 46)
                     adButton(s)
                     wideOptions(s)
-                    volumeRow(s).frame(maxWidth: 340).frame(height: 36)
-                    brightnessRow(s).frame(maxWidth: 340).frame(height: 36)
+                    volumeRow(s).frame(maxWidth: 340).frame(height: 32)
+                    brightnessRow(s).frame(maxWidth: 340).frame(height: 32)
                 }
                 .background(GeometryReader { Color.clear.preference(key: RightHeightKey.self, value: $0.size.height) })
                 .onPreferenceChange(RightHeightKey.self) { rightHeight = $0 }
@@ -1032,7 +1032,8 @@ struct ControlsPane: View {
             progressBlock(s, pos)
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 8)
+        .padding(.top, 4)
+        .padding(.bottom, 2)
         .disabled(!client.connected)
     }
 
