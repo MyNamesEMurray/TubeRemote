@@ -19,7 +19,7 @@ final class Storyboard: ObservableObject {
     private var duration = 0.0
     private var sheets: [Int: UIImage] = [:]
     private var pending = Set<Int>()
-    private static let maxSheets = 8
+    private static let maxSheets = 40
 
     func reset() {
         videoID = ""
