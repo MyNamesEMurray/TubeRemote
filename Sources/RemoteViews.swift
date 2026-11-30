@@ -939,7 +939,6 @@ struct ControlsPane: View {
     @State private var volSent = Date.distantPast
     @State private var held: (value: Double, until: Date)?
     @State private var showChapters = false
-    @State private var rightHeight: CGFloat = 0
 
     var body: some View {
         if let s = client.state, let cur = s.current {
@@ -1013,11 +1012,11 @@ struct ControlsPane: View {
                 VStack(spacing: 8) {
                     Thumb(url: cur.artworkURL, fallback: cur.thumbnailURL, radius: 14)
                         .aspectRatio(16 / 9, contentMode: .fit)
-                        .frame(maxHeight: .infinity)
+                        .frame(height: 108)
                         .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
                     titleBlock(cur, compact: true)
                 }
-                .frame(width: usable * 0.4, height: rightHeight > 0 ? rightHeight : nil)
+                .frame(width: usable * 0.4)
                 VStack(spacing: 2) {
                     transportRow(s, pos).frame(maxWidth: 340).frame(height: 46)
                     adButton(s)
@@ -1025,8 +1024,6 @@ struct ControlsPane: View {
                     volumeRow(s).frame(maxWidth: 340).frame(height: 32)
                     brightnessRow(s).frame(maxWidth: 340).frame(height: 32)
                 }
-                .background(GeometryReader { Color.clear.preference(key: RightHeightKey.self, value: $0.size.height) })
-                .onPreferenceChange(RightHeightKey.self) { rightHeight = $0 }
                 .frame(width: usable * 0.6)
             }
             progressBlock(s, pos)
@@ -1044,7 +1041,7 @@ struct ControlsPane: View {
                         open(cur)
                     } label: {
                         VStack(spacing: 4) {
-                            LinkTitle(title: cur.title, font: compact ? .subheadline.weight(.semibold) : .title3.bold(), lines: compact ? 3 : nil)
+                            LinkTitle(title: cur.title, font: compact ? .subheadline.weight(.semibold) : .title3.bold(), lines: compact ? 2 : nil)
                             if !cur.channel.isEmpty {
                                 Text(cur.channel).font(compact ? .footnote : .subheadline).foregroundStyle(.secondary)
                             }
@@ -1609,9 +1606,4 @@ struct LinkTitle: View {
         .onPreferenceChange(TitleHeightKey.self) { shown = $0 }
         .onPreferenceChange(TitleFullHeightKey.self) { full = $0 }
     }
-}
-
-private struct RightHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
