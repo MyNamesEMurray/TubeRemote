@@ -939,7 +939,6 @@ struct ControlsPane: View {
     @State private var volSent = Date.distantPast
     @State private var held: (value: Double, until: Date)?
     @State private var showChapters = false
-    @State private var rightHeight: CGFloat = 0
 
     var body: some View {
         if let s = client.state, let cur = s.current {
@@ -951,8 +950,10 @@ struct ControlsPane: View {
                         column(s, cur, pos, thumb: nil)
                         column(s, cur, pos, thumb: 140)
                         column(s, cur, pos, thumb: 100)
-                        wideColumn(s, cur, pos, width: geo.size.width)
-                        ScrollView { wideColumn(s, cur, pos, width: geo.size.width) }
+                        wideColumn(s, cur, pos, width: geo.size.width, level: 0)
+                        wideColumn(s, cur, pos, width: geo.size.width, level: 1)
+                        wideColumn(s, cur, pos, width: geo.size.width, level: 2)
+                        ScrollView { wideColumn(s, cur, pos, width: geo.size.width, level: 2) }
                             .scrollDisabled(scrubbing)
                     }
                 } else {
@@ -1006,27 +1007,36 @@ struct ControlsPane: View {
     }
 
     @ViewBuilder
-    private func wideColumn(_ s: ViewerState, _ cur: VideoItem, _ pos: Double, width: CGFloat) -> some View {
+    private func wideColumn(_ s: ViewerState, _ cur: VideoItem, _ pos: Double, width: CGFloat, level: Int) -> some View {
         let usable = width - 48 - 24
+        let artwork: CGFloat = [108, 100, 72][level]
+        let transportHeight: CGFloat = level == 2 ? 40 : 46
+        let sliderHeight: CGFloat = level == 2 ? 28 : 32
         VStack(spacing: 4) {
             HStack(alignment: .center, spacing: 24) {
                 VStack(spacing: 8) {
                     Thumb(url: cur.artworkURL, fallback: cur.thumbnailURL, radius: 14)
                         .aspectRatio(16 / 9, contentMode: .fit)
-                        .frame(maxHeight: .infinity)
+                        .frame(height: artwork)
                         .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
                     titleBlock(cur, compact: true)
                 }
-                .frame(width: usable * 0.4, height: rightHeight > 0 ? rightHeight : nil)
+                .frame(width: usable * 0.4)
                 VStack(spacing: 2) {
-                    transportRow(s, pos).frame(maxWidth: 340).frame(height: 46)
+                    transportRow(s, pos).frame(maxWidth: 340).frame(height: transportHeight)
                     adButton(s)
                     wideOptions(s)
-                    volumeRow(s).frame(maxWidth: 340).frame(height: 32)
-                    brightnessRow(s).frame(maxWidth: 340).frame(height: 32)
+                    if level == 0 {
+                        volumeRow(s).frame(maxWidth: 340).frame(height: sliderHeight)
+                        brightnessRow(s).frame(maxWidth: 340).frame(height: sliderHeight)
+                    } else {
+                        HStack(spacing: 12) {
+                            volumeRow(s)
+                            brightnessRow(s)
+                        }
+                        .frame(height: sliderHeight)
+                    }
                 }
-                .background(GeometryReader { Color.clear.preference(key: RightHeightKey.self, value: $0.size.height) })
-                .onPreferenceChange(RightHeightKey.self) { rightHeight = $0 }
                 .frame(width: usable * 0.6)
             }
             progressBlock(s, pos)
@@ -1044,7 +1054,7 @@ struct ControlsPane: View {
                         open(cur)
                     } label: {
                         VStack(spacing: 4) {
-                            LinkTitle(title: cur.title, font: compact ? .subheadline.weight(.semibold) : .title3.bold(), lines: compact ? 3 : nil)
+                            LinkTitle(title: cur.title, font: compact ? .subheadline.weight(.semibold) : .title3.bold(), lines: compact ? 2 : nil)
                             if !cur.channel.isEmpty {
                                 Text(cur.channel).font(compact ? .footnote : .subheadline).foregroundStyle(.secondary)
                             }
@@ -1609,9 +1619,4 @@ struct LinkTitle: View {
         .onPreferenceChange(TitleHeightKey.self) { shown = $0 }
         .onPreferenceChange(TitleFullHeightKey.self) { full = $0 }
     }
-}
-
-private struct RightHeightKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
 }
