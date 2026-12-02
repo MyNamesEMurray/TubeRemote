@@ -82,8 +82,9 @@ final class ViewerSession: RemoteMediaSessionRepresentable {
     var content: (any MediaContentRepresentable)? {
         let a = attributes
         guard !a.videoID.isEmpty, let url = URL(string: "https://i.ytimg.com/vi/\(a.videoID)/mqdefault.jpg") else { return nil }
+        // The system keeps a content item's length by id, so a video whose length is not known yet gets its own id.
         return GenericContent(
-            id: a.videoID, title: a.title, subtitle: a.channel, type: .video,
+            id: a.live || a.duration > 0 ? a.videoID : a.videoID + "-loading", title: a.title, subtitle: a.channel, type: .video,
             duration: a.live ? .live : (a.duration > 0 ? .finite(a.duration) : .continuous),
             artwork: Artwork(id: a.videoID) { _ in
                 let (data, _) = try await URLSession.shared.data(from: url)
