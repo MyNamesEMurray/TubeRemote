@@ -19,10 +19,11 @@ permissions:
 
 jobs:
   screenshots:
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/xcode
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
