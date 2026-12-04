@@ -36,7 +36,7 @@ struct ViewerView: View {
             .environment(\.colorScheme, .dark)
             .preferredColorScheme(showBrowse || showPair || showSettings ? nil : .dark)
             .statusBarHidden(settings.hideStatusBar)
-            .sheet(isPresented: $showBrowse) { LocalBrowse() }
+            .fullScreenCover(isPresented: $showBrowse) { LocalBrowse() }
             .sheet(isPresented: $showPair) { PairSheet() }
             .confirmationDialog("End the session?", isPresented: $confirmEnd, titleVisibility: .visible) {
                 Button("End Session", role: .destructive) {
@@ -236,6 +236,14 @@ struct ViewerView: View {
         VStack(alignment: .trailing, spacing: 8) {
             HStack(spacing: 8) {
                 menuButton("gearshape", "Settings") { closeMenu(); showSettings = true }
+                menuButton(showQueue && !viewer.richView ? "list.bullet.rectangle.fill" : "list.bullet.rectangle", showQueue && !viewer.richView ? "Hide Queue" : "Show Queue") {
+                    if viewer.richView {
+                        viewer.handle(.setRichView(false), from: nil)
+                        showQueue = true
+                    } else {
+                        showQueue.toggle()
+                    }
+                }
                 menuButton("ellipsis", "Menu", action: toggleMenu)
             }
             if showMenu {
@@ -243,8 +251,6 @@ struct ViewerView: View {
                     menuRow("Browse YouTube", "safari") { showBrowse = true }
                     Divider()
                     menuRow("Devices", "link") { showPair = true }
-                    Divider()
-                    menuRow(showQueue ? "Hide Queue" : "Show Queue", "list.bullet") { showQueue.toggle() }
                     Divider()
                     menuRow("End Session", "stop.circle", tint: .red) {
                         closeMenu()
