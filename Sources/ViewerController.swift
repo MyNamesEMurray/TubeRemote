@@ -155,8 +155,11 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         // YouTube's own wrapper around the video has no height, so size both it and the video explicitly.
         '#movie_player .html5-video-container{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}' +
         '#movie_player video{position:absolute!important;width:100vw!important;height:100vh!important;left:0!important;top:0!important;object-fit:contain!important}' +
+        // A touch and hold would otherwise select the whole page and leave the copy menu on screen.
+        '*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}' +
         'html,body{overflow:hidden!important;background:#000!important}';
       document.documentElement.appendChild(css);
+      ['selectstart','contextmenu'].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault() }, true) });
       function vid(){ return document.querySelector('#movie_player video') || document.querySelector('video') }
       function ad(){ return !!document.querySelector('.ad-showing,.ad-interrupting') }
       // The quality to hold, resolved for this video: "best" is the top one offered below 8K, and a fixed one
