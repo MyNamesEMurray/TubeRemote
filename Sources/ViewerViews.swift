@@ -36,7 +36,7 @@ struct ViewerView: View {
             .environment(\.colorScheme, .dark)
             .preferredColorScheme(showBrowse || showPair || showSettings ? nil : .dark)
             .statusBarHidden(settings.hideStatusBar)
-            .fullScreenCover(isPresented: $showBrowse, onDismiss: { viewer.refreshSignIn() }) { LocalBrowse() }
+            .fullScreenCover(isPresented: $showBrowse) { LocalBrowse() }
             .sheet(isPresented: $showPair) { PairSheet() }
             .confirmationDialog("End the session?", isPresented: $confirmEnd, titleVisibility: .visible) {
                 Button("End Session", role: .destructive) {
@@ -245,22 +245,6 @@ struct ViewerView: View {
     private var menu: some View {
         VStack(alignment: .trailing, spacing: 8) {
             HStack(spacing: 8) {
-                if viewer.signedIn == false {
-                    Button {
-                        Haptics.tap()
-                        closeMenu()
-                        showBrowse = true
-                    } label: {
-                        Label("Sign in", systemImage: "person.crop.circle.badge.exclamationmark")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .frame(height: 44)
-                            .glassBackground(Capsule(), .ultraThinMaterial)
-                            .contentShape(Capsule())
-                    }
-                    .accessibilityHint("Opens YouTube so you can sign in on this device")
-                }
                 menuButton("gearshape", "Settings") { closeMenu(); showSettings = true }
                 menuButton(showQueue && !viewer.richView ? "list.bullet.rectangle.fill" : "list.bullet.rectangle", showQueue && !viewer.richView ? "Hide Queue" : "Show Queue") {
                     if viewer.richView {

@@ -86,7 +86,6 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
     var atLiveHead = false
     var buffered = 0.0
     @Published private(set) var buffering = false
-    @Published private(set) var signedIn: Bool?
     private var waitSince: Date?
     private var commentsNext: String?
     private var replyTokens: [String: String] = [:]
@@ -513,16 +512,6 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         webView.isOpaque = false
         webView.backgroundColor = .black
         webView.scrollView.isScrollEnabled = false
-        browser.restoreCookies { [weak self] in self?.refreshSignIn() }
-    }
-
-    func refreshSignIn() {
-        webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self] cookies in
-            let on = cookies.contains { ["LOGIN_INFO", "SAPISID", "__Secure-3PAPISID"].contains($0.name) && $0.domain.contains("youtube.com") }
-            DispatchQueue.main.async {
-                if self?.signedIn != on { self?.signedIn = on }
-            }
-        }
     }
 
     // MARK: Lifecycle
