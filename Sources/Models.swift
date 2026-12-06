@@ -122,6 +122,8 @@ struct ViewerState: Codable, Equatable {
     var needsUnmute: Bool?
     var notice: String?
     var brightness: Float?
+    var buffered: Double?
+    var buffering: Bool?
 
     var muted: Bool { volume < 0.01 }
 }

@@ -84,6 +84,9 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
     private var scanSeen = Date.distantPast
     private var scanWasPlaying = false
     var atLiveHead = false
+    var buffered = 0.0
+    @Published private(set) var buffering = false
+    private var waitSince: Date?
     private var commentsNext: String?
     private var replyTokens: [String: String] = [:]
     private var replyLoading = Set<String>()
@@ -475,8 +478,11 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
             var lv = false, hd = false;
             try { var vd = p.getVideoData(); lv = !!(vd && (vd.isLive || vd.isLowLatencyLiveStream)) } catch(e) {}
             try { var ps = p.getProgressState(); hd = !!(ps && ps.isAtLiveHead) } catch(e) {}
+            var bf = 0;
+            try { var br = v.buffered; for (var i = 0; i < br.length; i++) { if (br.start(i) <= v.currentTime + 0.5 && br.end(i) >= v.currentTime) bf = br.end(i) } } catch(e) {}
+            var bw = (!v.paused && !v.ended && v.readyState < 3) || v.seeking;
             post({t:'time', pos:v.currentTime, dur:v.duration, rate:v.playbackRate, cc:cc(), q:q, qs:qs,
-                  paused:v.paused, muted:v.muted, live:lv, head:hd});
+                  paused:v.paused, muted:v.muted, live:lv, head:hd, buf:bf, wait:bw});
           }
         }
         if (!alive && !failed && ticks > 40) { failed = true; post({t:'error'}) }
@@ -936,6 +942,9 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         autoplayStreak = auto ? autoplayStreak + 1 : 0
         live = false
         atLiveHead = false
+        buffered = 0
+        waitSince = nil
+        buffering = true
         liveReloaded = false
         stopScan(resume: false)
         scanDir = 0
@@ -1285,6 +1294,12 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
             if scanTimer == nil, let r = b["rate"] as? Double, r != speed { speed = r }
             live = b["live"] as? Bool ?? false
             atLiveHead = b["head"] as? Bool ?? false
+            buffered = b["buf"] as? Double ?? 0
+            // A stall shorter than a moment is not worth a spinner.
+            let waiting = b["wait"] as? Bool ?? false
+            if waiting { waitSince = waitSince ?? Date() } else { waitSince = nil }
+            let showSpinner = waitSince.map { Date().timeIntervalSince($0) > 0.6 } ?? false
+            if showSpinner != buffering { buffering = showSpinner }
             if let c = b["cc"] as? Bool, c != captions { captions = c }
             // YouTube starts the first video of a session muted, and it can stall while starting. Judge by the
             // playback position: if it has not moved for over a second in the first 25 seconds, try the next
@@ -1384,7 +1399,8 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
                     autoplay: settings.autoplay, autoplayNext: autoplayNext,
                     richView: richView, richTab: richTab, live: live, liveHead: atLiveHead,
                     needsUnmute: needsUnmute ? true : nil, notice: toastShared ? toast : nil,
-                    brightness: screen.map { Float($0.brightness) })
+                    brightness: screen.map { Float($0.brightness) },
+                    buffered: live ? nil : buffered, buffering: buffering ? true : nil)
     }
 
     private func broadcast() {

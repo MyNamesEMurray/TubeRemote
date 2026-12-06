@@ -1080,10 +1080,12 @@ struct ControlsPane: View {
                             onCancel: { scrub = nil },
                             onActive: { scrubbing = $0 },
                             preview: { storyboard.frame(at: $0) },
-                            chapters: client.details?.info?.chapters ?? [])
+                            chapters: client.details?.info?.chapters ?? [],
+                            buffered: s.buffered)
                         .animation(scrub == nil ? .linear(duration: 1) : nil, value: pos)
                         HStack {
                             Text(clock(pos))
+                            if s.buffering == true { ProgressView().controlSize(.mini) }
                             Spacer()
                             if s.live == true {
                                 LivePill(atHead: s.liveHead == true) { client.send(.goLive) }
