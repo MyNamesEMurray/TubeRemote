@@ -161,6 +161,7 @@ struct ScrubBar: View {
     var onActive: (Bool) -> Void = { _ in }
     var preview: (Double) -> UIImage? = { _ in nil }
     var chapters: [Chapter] = []
+    var buffered: Double?
     @State private var active = false
     @State private var current = 0.0
     @State private var startValue = 0.0
@@ -192,6 +193,9 @@ struct ScrubBar: View {
             let knob: CGFloat = active ? 24 : 16
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.secondary.opacity(0.3)).frame(height: 4)
+                if let b = buffered, b > 0 {
+                    Capsule().fill(Color.secondary.opacity(0.45)).frame(width: w * min(max(b / top, 0), 1), height: 4)
+                }
                 Capsule().fill(Color.accentColor).frame(width: w * frac, height: 4)
                 ForEach(chapters.dropFirst(), id: \.start) { c in
                     Rectangle().fill(Color(.systemBackground)).opacity(0.85)

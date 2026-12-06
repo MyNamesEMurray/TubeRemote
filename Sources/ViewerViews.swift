@@ -66,6 +66,16 @@ struct ViewerView: View {
                 }
             }
             if viewer.current == nil { IdleView { showPair = true } }
+            if viewer.current != nil, viewer.buffering {
+                ProgressView()
+                    .controlSize(.large)
+                    .tint(.white)
+                    .padding(22)
+                    .glassBackground(Circle(), .ultraThinMaterial)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                    .accessibilityLabel("Loading")
+            }
             // Off-screen volume slider; the only way to set system volume from an app.
             Hosted(view: viewer.volumeView).frame(width: 10, height: 10).clipped().opacity(0.01).allowsHitTesting(false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -425,7 +435,8 @@ struct ViewerControls: View {
                         onEnd: commitSeek,
                         onCancel: { scrub = nil },
                         preview: { storyboard.frame(at: $0) },
-                        chapters: viewer.details?.info?.chapters ?? [])
+                        chapters: viewer.details?.info?.chapters ?? [],
+                        buffered: viewer.buffered)
                     if viewer.live {
                         LivePill(atHead: viewer.atLiveHead, action: { touched(); viewer.handle(.goLive, from: nil) }, onDark: true)
                     } else {
