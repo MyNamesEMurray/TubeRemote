@@ -390,7 +390,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         },
         next: function(skip){
           var ok = function(x){ return typeof x === 'string' && x.length === 11 && skip.indexOf(x) < 0 };
-          var id = null;
+          var id = null, via = 'set';
           try {
             var sets = window.ytInitialData.contents.singleColumnWatchNextResults.autoplay.autoplay.sets;
             for (var i = 0; i < sets.length && !id; i++) {
@@ -399,6 +399,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
             }
           } catch(e) {}
           if (!id) {
+            via = 'link';
             var as = document.querySelectorAll('a[href*="/watch?v="]');
             for (var j = 0; j < as.length && !id; j++) {
               var h = as[j].getAttribute('href') || '', k = h.indexOf('v=');
@@ -406,7 +407,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
               if (ok(y)) id = y;
             }
           }
-          post({t:'log', m:'autoplay candidate ' + id});
+          post({t:'log', m:'autoplay candidate ' + id + ' via ' + (id ? via : 'none')});
           post({t:'next', id:id});
         },
         set: function(o){
