@@ -6,7 +6,7 @@ final class Log: ObservableObject {
     @Published private(set) var lines: [String]
     private static let fmt: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss.SSS"
+        f.dateFormat = "MM-dd HH:mm:ss.SSS"
         return f
     }()
 
@@ -87,7 +87,7 @@ struct DebugLogView: View {
 
     private var text: String {
         let merged = (log.lines + Log.extensionLines()).enumerated()
-            .sorted { ($0.element.prefix(12), $0.offset) < ($1.element.prefix(12), $1.offset) }.map(\.element)
+            .sorted { ($0.element.prefix(18), $0.offset) < ($1.element.prefix(18), $1.offset) }.map(\.element)
         return Log.header + "\n" + (merged.isEmpty ? "No entries" : merged.joined(separator: "\n"))
     }
 
