@@ -85,6 +85,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
     private var scanWasPlaying = false
     var atLiveHead = false
     var buffered = 0.0
+    private var pageSignedIn: Bool?
     @Published private(set) var buffering = false
     private var waitSince: Date?
     private var commentsNext: String?
@@ -488,7 +489,8 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         }
         if (!alive && !failed && ticks > 40) { failed = true; post({t:'error'}) }
       }, 500);
-      post({t:'page'});
+      var si = null; try { si = !!(window.ytcfg && ytcfg.get('LOGGED_IN')) } catch(e) {}
+      post({t:'page', si:si});
     })()
     """
 
@@ -1197,6 +1199,10 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         switch t {
         case "page":
             loading = false
+            if let si = b["si"] as? Bool, si != pageSignedIn {
+                pageSignedIn = si
+                Log.add("page: YouTube says signed \(si ? "in" : "out")")
+            }
             // A pause that arrived while the page was still loading must hold once it starts.
             if !isPlaying { js("__tr.pause()") }
             pushSettings()
