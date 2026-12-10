@@ -27,6 +27,7 @@ final class AppModel: ObservableObject {
         mode = s.defaultMode
         lockObs = s.$lockScreenControls.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refreshLock() } }
         Log.add("launch: \(Log.header), \(s.defaultMode.rawValue), \(s.paired.count) paired")
+        b.restoreCookies { [weak self] in self?.logEnvironment() }
         let nc = NotificationCenter.default
         nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { n in
             let reason = (n.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt).map { "\($0)" } ?? "?"
@@ -68,6 +69,20 @@ final class AppModel: ObservableObject {
         case .remote:
             viewer.stop()
             remote.start()
+        }
+    }
+
+    private func logEnvironment() {
+        let s = settings
+        browser.webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
+            let yt = cookies.filter { $0.domain.contains("youtube.com") }
+            let signedIn = yt.contains { ["LOGIN_INFO", "SAPISID", "__Secure-3PAPISID"].contains($0.name) }
+            DispatchQueue.main.async {
+                let info = ProcessInfo.processInfo
+                let thermal = ["nominal", "fair", "serious", "critical"][min(info.thermalState.rawValue, 3)]
+                Log.add("environment: YouTube sign-in \(signedIn ? "present" : "absent") (\(yt.count) cookies), Pro \(ProStore.shared.isPro ? "on" : "off"), language \(Locale.preferredLanguages.first ?? "?"), low power \(info.isLowPowerModeEnabled ? "on" : "off"), thermal \(thermal)")
+                Log.add("settings: autoplay \(s.autoplay), skip \(s.skipSeconds) s, quality \(s.preferredQuality), captions \(s.captionLanguage.isEmpty ? "device" : s.captionLanguage), lock screen controls \(s.lockScreenControls), status bar hidden \(s.hideStatusBar), haptics \(s.haptics)")
+            }
         }
     }
 }
