@@ -484,13 +484,13 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
             try { var br = v.buffered; for (var i = 0; i < br.length; i++) { if (br.start(i) <= v.currentTime + 0.5 && br.end(i) >= v.currentTime) bf = br.end(i) } } catch(e) {}
             var bw = (!v.paused && !v.ended && v.readyState < 3) || v.seeking;
             post({t:'time', pos:v.currentTime, dur:v.duration, rate:v.playbackRate, cc:cc(), q:q, qs:qs,
-                  paused:v.paused, muted:v.muted, live:lv, head:hd, buf:bf, wait:bw});
+                  paused:v.paused, muted:v.muted, live:lv, head:hd, buf:bf, wait:bw,
+                  si:(window.ytcfg && ytcfg.get) ? !!ytcfg.get('LOGGED_IN') : null});
           }
         }
         if (!alive && !failed && ticks > 40) { failed = true; post({t:'error'}) }
       }, 500);
-      var si = null; try { si = !!(window.ytcfg && ytcfg.get('LOGGED_IN')) } catch(e) {}
-      post({t:'page', si:si});
+      post({t:'page'});
     })()
     """
 
@@ -1199,10 +1199,6 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         switch t {
         case "page":
             loading = false
-            if let si = b["si"] as? Bool, si != pageSignedIn {
-                pageSignedIn = si
-                Log.add("page: YouTube says signed \(si ? "in" : "out")")
-            }
             // A pause that arrived while the page was still loading must hold once it starts.
             if !isPlaying { js("__tr.pause()") }
             pushSettings()
@@ -1289,6 +1285,11 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
                 broadcast()
             }
         case "time":
+            // ytcfg only exists once the page has loaded, so this is read with the player state, not at injection.
+            if let si = b["si"] as? Bool, si != pageSignedIn {
+                pageSignedIn = si
+                Log.add("page: YouTube says signed \(si ? "in" : "out")")
+            }
             if let p = b["pos"] as? Double, p.isFinite, Date() >= seekHoldUntil { position = p }
             if let c = current, queue.isEmpty, settings.autoplay, sessionPro, autoplayStreak < Self.maxAutoplay,
                candidateFor != c.id, !awaitingNext, position > 5 {

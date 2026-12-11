@@ -80,7 +80,8 @@ final class AppModel: ObservableObject {
             DispatchQueue.main.async {
                 let info = ProcessInfo.processInfo
                 let thermal = ["nominal", "fair", "serious", "critical"][min(info.thermalState.rawValue, 3)]
-                Log.add("environment: YouTube sign-in \(signedIn ? "present" : "absent") (\(yt.count) cookies), Pro \(ProStore.shared.isPro ? "on" : "off"), language \(Locale.preferredLanguages.first ?? "?"), low power \(info.isLowPowerModeEnabled ? "on" : "off"), thermal \(thermal)")
+                let names = ["LOGIN_INFO", "SID", "SAPISID", "__Secure-1PSID", "__Secure-3PSID"].filter { n in yt.contains { $0.name == n } }.joined(separator: ",")
+                Log.add("environment: YouTube sign-in \(signedIn ? "present" : "absent") (\(yt.count) cookies: \(names)), Pro \(ProStore.shared.isPro ? "on" : "off"), language \(Locale.preferredLanguages.first ?? "?"), low power \(info.isLowPowerModeEnabled ? "on" : "off"), thermal \(thermal)")
                 Log.add("settings: autoplay \(s.autoplay), skip \(s.skipSeconds) s, quality \(s.preferredQuality), captions \(s.captionLanguage.isEmpty ? "device" : s.captionLanguage), lock screen controls \(s.lockScreenControls), status bar hidden \(s.hideStatusBar), haptics \(s.haptics)")
             }
         }
