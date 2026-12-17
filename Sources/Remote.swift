@@ -279,7 +279,7 @@ final class RemoteController: ObservableObject {
     func start() {
         running = true
         guard browser == nil else { return }
-        let b = NWBrowser(for: .bonjour(type: Transport.serviceType, domain: nil), using: .tcp)
+        let b = NWBrowser(for: .bonjour(type: Transport.serviceType, domain: nil), using: Transport.parameters())
         b.stateUpdateHandler = { [weak self] s in
             Log.add("browser \(s)")
             switch s {
