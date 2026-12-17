@@ -47,6 +47,7 @@ Each has a log line in the Debug Log. Ask the user for it when something stops w
 - Toggle pills keep their label and fill with the accent colour when on. One `Pill` view styles them all.
 - The viewer stage is dark through the environment and `preferredColorScheme(.dark)`, except while Settings, Browse or Pair is open. Do not hide the status bar in light mode on iPad: it hides the iPadOS menu bar and window controls. Hiding is the user's setting.
 - Floating controls use `glassBackground` (Liquid Glass on iOS 26 and later, no switch). Docked side panels stay on material.
+- `Transport.parameters()` turns on `includePeerToPeer`, and every Bonjour browser uses it, so two devices on a Wi-Fi with client isolation (hotels) still find each other over Apple's peer-to-peer Wi-Fi, as AirDrop does. Do not go back to plain `.tcp` for a browser. Not verified on a device.
 - Docked or floating side panel is decided by width (700 points), not size class, because the iPhone Duo's inner display reports regular size classes.
 - Panels slide by transform and the web view scales. Resizing the web view per frame makes the video judder.
 - The viewer controls card stays laid out and fades by opacity and offset. Inserting and removing it makes the blur and the pills appear out of step.

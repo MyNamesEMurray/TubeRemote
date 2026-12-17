@@ -61,7 +61,7 @@ final class ViewerLink {
         config = cfg
         device = d
         Log.add("np link: looking for \(Log.who(key))")
-        let b = NWBrowser(for: .bonjour(type: Transport.serviceType, domain: nil), using: .tcp)
+        let b = NWBrowser(for: .bonjour(type: Transport.serviceType, domain: nil), using: Transport.parameters())
         b.browseResultsChangedHandler = { [weak self] results, _ in self?.found(results) }
         b.start(queue: .main)
         browser = b

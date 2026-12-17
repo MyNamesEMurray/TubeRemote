@@ -10,6 +10,7 @@ enum Transport {
 
     static func parameters() -> NWParameters {
         let p = NWParameters.tcp
+        p.includePeerToPeer = true
         if let tcp = p.defaultProtocolStack.transportProtocol as? NWProtocolTCP.Options {
             tcp.noDelay = true
         }
