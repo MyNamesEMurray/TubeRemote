@@ -32,6 +32,9 @@ def main():
     iap = products[0]["id"]
     print(f"In-app purchase {os.environ['PRODUCT_ID']} ({products[0]['attributes'].get('state')})")
 
+    for version in api("GET", f"/v1/apps/{apps[0]['id']}/appStoreVersions?" + urllib.parse.urlencode(
+            {"filter[platform]": "IOS", "limit": 5}))["data"]:
+        print(f"App version {version['attributes']['versionString']}: {version['attributes'].get('appStoreState')}")
     for image in api("GET", f"/v2/inAppPurchases/{iap}/images")["data"]:
         print(f"Deleting image {image['id']} ({image['attributes'].get('fileName')}, {image['attributes'].get('state')})")
         api("DELETE", f"/v1/inAppPurchaseImages/{image['id']}")
