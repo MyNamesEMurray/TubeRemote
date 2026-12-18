@@ -35,6 +35,8 @@ def main():
     for version in api("GET", f"/v1/apps/{apps[0]['id']}/appStoreVersions?" + urllib.parse.urlencode(
             {"filter[platform]": "IOS", "limit": 5}))["data"]:
         print(f"App version {version['attributes']['versionString']}: {version['attributes'].get('appStoreState')}")
+    for submission in api("GET", f"/v1/apps/{apps[0]['id']}/reviewSubmissions?limit=10")["data"]:
+        print(f"Review submission {submission['id']}: {submission['attributes'].get('state')} ({submission['attributes'].get('platform')}, {submission['attributes'].get('submittedDate')})")
     for image in api("GET", f"/v2/inAppPurchases/{iap}/images")["data"]:
         print(f"Deleting image {image['id']} ({image['attributes'].get('fileName')}, {image['attributes'].get('state')})")
         try:
