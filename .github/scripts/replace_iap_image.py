@@ -37,7 +37,10 @@ def main():
         print(f"App version {version['attributes']['versionString']}: {version['attributes'].get('appStoreState')}")
     for image in api("GET", f"/v2/inAppPurchases/{iap}/images")["data"]:
         print(f"Deleting image {image['id']} ({image['attributes'].get('fileName')}, {image['attributes'].get('state')})")
-        api("DELETE", f"/v1/inAppPurchaseImages/{image['id']}")
+        try:
+            api("DELETE", f"/v1/inAppPurchaseImages/{image['id']}")
+        except RuntimeError as error:
+            print(f"::warning::Could not delete it, trying the upload anyway: {error}")
     if os.environ.get("DELETE_ONLY") == "1":
         print("Deleted only.")
         return 0
