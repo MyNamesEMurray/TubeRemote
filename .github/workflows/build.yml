@@ -9,6 +9,8 @@ on:
       - .github/workflows/pages.yml
       - .github/workflows/screenshots.yml
       - .github/workflows/upload-screenshots.yml
+      - .github/workflows/upload-iap-image.yml
+      - .github/scripts/**
   workflow_dispatch:
 
 concurrency:

@@ -1,0 +1,33 @@
+# Replaces the promotional image of the TubeRemote Pro in-app purchase with AppStore/in-app-purchase/promotional-image-1024.png,
+# or only deletes it. Run by hand only: it changes App Store Connect.
+name: Upload IAP Image
+on:
+  workflow_dispatch:
+    inputs:
+      delete_only:
+        description: Only delete the current image
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Replace
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: com.exaltedpixels.TubeRemote
+          PRODUCT_ID: com.exaltedpixels.TubeRemote.pro
+          DELETE_ONLY: ${{ inputs.delete_only && '1' || '0' }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyjwt cryptography
+          cd .github/scripts
+          "$RUNNER_TEMP/venv/bin/python" replace_iap_image.py "$GITHUB_WORKSPACE/AppStore/in-app-purchase/promotional-image-1024.png"
