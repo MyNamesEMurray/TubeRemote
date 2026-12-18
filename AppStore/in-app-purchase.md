@@ -28,7 +28,7 @@ App Store Connect > TubeRemote > Monetization > In-App Purchases > TubeRemote Pr
 
 ## Optional: promotional image
 
-`AppStore/in-app-purchase/promotional-image-1024.png` (1024 x 1024, no transparency, no rounded corners). Only needed if you want the purchase to appear on the App Store product page.
+`AppStore/in-app-purchase/promotional-image-1024.png` (1024 x 1024, no transparency, no rounded corners). Only needed if you want the purchase to appear on the App Store product page. It must not be the app icon: review rejected the first one (guideline 2.3.2) because it was the icon art. This one shows the Pro name and its features.
 
 ## Then
 
