@@ -40,6 +40,12 @@ final class AppSettings: ObservableObject {
             Log.add("setting hideStatusBar = \(hideStatusBar)")
         }
     }
+    @Published var ambientGlow: Bool {
+        didSet {
+            UserDefaults.standard.set(ambientGlow, forKey: "ambientGlow")
+            Log.add("setting ambientGlow = \(ambientGlow)")
+        }
+    }
     @Published var lockScreenControls: Bool {
         didSet {
             UserDefaults.standard.set(lockScreenControls, forKey: "lockScreenControls")
@@ -89,6 +95,7 @@ final class AppSettings: ObservableObject {
         haptics = d.object(forKey: "haptics") as? Bool ?? true
         lockScreenControls = d.bool(forKey: "lockScreenControls")
         hideStatusBar = d.bool(forKey: "hideStatusBar")
+        ambientGlow = d.bool(forKey: "ambientGlow")
         skipSeconds = min(max(d.object(forKey: "skipSeconds") as? Int ?? 10, 5), 30)
         captionLanguage = d.string(forKey: "captionLanguage") ?? ""
         hasOnboarded = d.bool(forKey: "hasOnboarded")

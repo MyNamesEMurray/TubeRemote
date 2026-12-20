@@ -123,7 +123,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
       if (location.host.indexOf('youtube.com') < 0 || location.pathname !== '/watch') return;
       var post = function(o){ webkit.messageHandlers.yt.postMessage(o) };
       var want = true, started = false, alive = false, failed = false, ticks = 0;
-      var wl = '', wr = 1, sr = 0, pm = null, wc = null, wq = null, tc = 0, tq = 0, errored = false;
+      var wl = '', wr = 1, sr = 0, pm = null, wc = null, wq = null, tc = 0, tq = 0, errored = false, gl = false, gc = null, gx = null;
       function mp(){ return document.getElementById('movie_player') }
       function cc(){
         try { return !!mp().isSubtitlesOn() } catch(e) {}
@@ -161,7 +161,10 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         '#movie_player video{position:absolute!important;width:100vw!important;height:100vh!important;left:0!important;top:0!important;object-fit:contain!important}' +
         // A touch and hold would otherwise select the whole page and leave the copy menu on screen.
         '*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}' +
-        'html,body{overflow:hidden!important;background:#000!important}';
+        'html,body{overflow:hidden!important;background:#000!important}' +
+        // Colour glow: the player's black backing goes clear so the small canvas behind it shows in the bars.
+        'html.tr-glow #player-container-id,html.tr-glow #player,html.tr-glow #movie_player{background:transparent!important}' +
+        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483646;pointer-events:none}';
       document.documentElement.appendChild(css);
       ['selectstart','contextmenu'].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault() }, true) });
       function vid(){ return document.querySelector('#movie_player video') || document.querySelector('video') }
@@ -416,7 +419,16 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
             try { localStorage.removeItem('yt-player-quality') } catch(e) {}
             try { mp().setPlaybackQualityRange('auto','auto') } catch(e) {}
           }
-          wl = o.lang || ''; wr = o.rate; wc = o.cc; wq = o.q; tc = 0; tq = 0 }
+          wl = o.lang || ''; wr = o.rate; wc = o.cc; wq = o.q; tc = 0; tq = 0;
+          gl = !!o.glow;
+          document.documentElement.classList.toggle('tr-glow', gl);
+          if (gl && !gc) {
+            gc = document.createElement('canvas'); gc.id = 'tr-glow'; gc.width = 48; gc.height = 27;
+            gx = gc.getContext('2d'); document.documentElement.appendChild(gc);
+            // Drawing a video that comes from another origin is allowed; only reading its pixels back is not.
+            setInterval(function(){ var v = vid(); if (gl && v && !v.paused && v.readyState > 1) try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) {} }, 250)
+          }
+          if (gc) gc.style.display = gl ? 'block' : 'none' }
       };
       document.addEventListener('playing', function(e){
         if (e.target.tagName !== 'VIDEO') return;
@@ -1186,7 +1198,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
     func pushSettings() {
         let cc = wantCaptions.map { "\($0)" } ?? "null"
         let q = wantQuality.map { "'\($0)'" } ?? "null"
-        js("__tr.set({rate:\(wantSpeed),cc:\(cc),q:\(q),lang:'\(settings.captionLanguage)'})")
+        js("__tr.set({rate:\(wantSpeed),cc:\(cc),q:\(q),lang:'\(settings.captionLanguage)',glow:\(settings.ambientGlow)})")
     }
 
     /// `__tr` only exists on a watch page; calls made on any other page do nothing.
