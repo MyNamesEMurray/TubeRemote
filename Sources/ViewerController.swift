@@ -162,9 +162,8 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         // A touch and hold would otherwise select the whole page and leave the copy menu on screen.
         '*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}' +
         'html,body{overflow:hidden!important;background:#000!important}' +
-        // Colour glow: the player's black backing goes clear so the small canvas behind it shows in the bars.
-        'html.tr-glow #player-container-id,html.tr-glow #player,html.tr-glow #movie_player{background:transparent!important}' +
-        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483646;pointer-events:none}';
+        // Colour glow: a small canvas over the page, cut out around the video so only the bars show it.
+        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none}';
       document.documentElement.appendChild(css);
       ['selectstart','contextmenu'].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault() }, true) });
       function vid(){ return document.querySelector('#movie_player video') || document.querySelector('video') }
@@ -421,12 +420,27 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
           }
           wl = o.lang || ''; wr = o.rate; wc = o.cc; wq = o.q; tc = 0; tq = 0;
           gl = !!o.glow;
-          document.documentElement.classList.toggle('tr-glow', gl);
           if (gl && !gc) {
             gc = document.createElement('canvas'); gc.id = 'tr-glow'; gc.width = 48; gc.height = 27;
             gx = gc.getContext('2d'); document.documentElement.appendChild(gc);
-            // Drawing a video that comes from another origin is allowed; only reading its pixels back is not.
-            setInterval(function(){ var v = vid(); if (gl && v && !v.paused && v.readyState > 1) try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) {} }, 250)
+            var key = '';
+            setInterval(function(){
+              var v = vid();
+              if (!gl || !v || !v.videoWidth || !v.videoHeight) return;
+              var W = innerWidth, H = innerHeight, a = v.videoWidth / v.videoHeight;
+              var w = Math.min(W, H * a), h = w / a, x = (W - w) / 2, y = (H - h) / 2;
+              var k = W + 'x' + H + ' ' + a.toFixed(3);
+              if (k !== key) {
+                key = k;
+                var c = 'polygon(evenodd,0 0,' + W + 'px 0,' + W + 'px ' + H + 'px,0 ' + H + 'px,0 0,' + x + 'px ' + y + 'px,' +
+                  (x + w) + 'px ' + y + 'px,' + (x + w) + 'px ' + (y + h) + 'px,' + x + 'px ' + (y + h) + 'px,' + x + 'px ' + y + 'px)';
+                gc.style.webkitClipPath = c; gc.style.clipPath = c;
+                post({t:'log', m:'glow: page ' + W + 'x' + H + ', video ' + v.videoWidth + 'x' + v.videoHeight + ', bars ' + Math.round(x) + ' wide, ' + Math.round(y) + ' high'})
+              }
+              if (v.paused || v.readyState < 2) return;
+              // Drawing a video that comes from another origin is allowed; only reading its pixels back is not.
+              try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) { post({t:'log', m:'glow: draw failed ' + e}) }
+            }, 250)
           }
           if (gc) gc.style.display = gl ? 'block' : 'none' }
       };
