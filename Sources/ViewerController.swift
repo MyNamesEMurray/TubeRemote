@@ -423,7 +423,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
           if (gl && !gc) {
             gc = document.createElement('canvas'); gc.id = 'tr-glow'; gc.width = 48; gc.height = 27;
             gx = gc.getContext('2d'); document.documentElement.appendChild(gc);
-            var key = '', bound = null, last = 0, bad = false;
+            var key = '', bound = null, last = 0, lastLog = 0, bad = false;
             var glowFrame = function(){
               var v = vid(), now = performance.now();
               if (!gl || !v || !v.videoWidth || !v.videoHeight || now - last < 50) return;
@@ -436,13 +436,18 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
                 var c = 'polygon(evenodd,0 0,' + W + 'px 0,' + W + 'px ' + H + 'px,0 ' + H + 'px,0 0,' + x + 'px ' + y + 'px,' +
                   (x + w) + 'px ' + y + 'px,' + (x + w) + 'px ' + (y + h) + 'px,' + x + 'px ' + (y + h) + 'px,' + x + 'px ' + y + 'px)';
                 gc.style.webkitClipPath = c; gc.style.clipPath = c;
-                // Without hiding and showing the canvas again the first clip is not painted until the setting is toggled.
-                gc.style.display = 'none'; void gc.offsetHeight; gc.style.display = 'block';
                 post({t:'log', m:'glow: page ' + W + 'x' + H + ', video ' + v.videoWidth + 'x' + v.videoHeight + ', bars ' + Math.round(x) + ' wide, ' + Math.round(y) + ' high'})
               }
               if (v.paused || v.readyState < 2) return;
               // Drawing a video that comes from another origin is allowed; only reading its pixels back is not.
               try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) { if (!bad) post({t:'log', m:'glow: draw failed ' + e}); bad = true }
+              if (now - lastLog > 5000) {
+                lastLog = now;
+                var px = '';
+                try { px = gx.getImageData(24, 13, 1, 1).data.join(',') } catch(e) { px = 'unreadable' }
+                var cs = getComputedStyle(gc);
+                post({t:'log', m:'glow: centre pixel ' + px + ', display ' + cs.display + ', canvas ' + Math.round(gc.getBoundingClientRect().width) + 'x' + Math.round(gc.getBoundingClientRect().height)})
+              }
             };
             // The callback follows the video's own frames; the timer covers a paused video and a replaced video element.
             setInterval(function(){
@@ -1225,7 +1230,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
     func pushSettings() {
         let cc = wantCaptions.map { "\($0)" } ?? "null"
         let q = wantQuality.map { "'\($0)'" } ?? "null"
-        js("__tr.set({rate:\(wantSpeed),cc:\(cc),q:\(q),lang:'\(settings.captionLanguage)',glow:\(settings.ambientGlow)})")
+        js("__tr.set({rate:\(wantSpeed),cc:\(cc),q:\(q),lang:'\(settings.captionLanguage)',glow:\(settings.ambientGlow && settings.glowSource == .page)})")
     }
 
     /// `__tr` only exists on a watch page; calls made on any other page do nothing.

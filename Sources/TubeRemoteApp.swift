@@ -82,7 +82,7 @@ final class AppModel: ObservableObject {
                 let thermal = ["nominal", "fair", "serious", "critical"][min(info.thermalState.rawValue, 3)]
                 let names = ["LOGIN_INFO", "SID", "SAPISID", "__Secure-1PSID", "__Secure-3PSID"].filter { n in yt.contains { $0.name == n } }.joined(separator: ",")
                 Log.add("environment: YouTube sign-in \(signedIn ? "present" : "absent") (\(yt.count) cookies: \(names)), Pro \(ProStore.shared.isPro ? "on" : "off"), language \(Locale.preferredLanguages.first ?? "?"), low power \(info.isLowPowerModeEnabled ? "on" : "off"), thermal \(thermal)")
-                Log.add("settings: autoplay \(s.autoplay), skip \(s.skipSeconds) s, quality \(s.preferredQuality), captions \(s.captionLanguage.isEmpty ? "device" : s.captionLanguage), lock screen controls \(s.lockScreenControls), status bar hidden \(s.hideStatusBar), glow \(s.ambientGlow), haptics \(s.haptics)")
+                Log.add("settings: autoplay \(s.autoplay), skip \(s.skipSeconds) s, quality \(s.preferredQuality), captions \(s.captionLanguage.isEmpty ? "device" : s.captionLanguage), lock screen controls \(s.lockScreenControls), status bar hidden \(s.hideStatusBar), glow \(s.ambientGlow) from \(s.glowSource.rawValue), haptics \(s.haptics)")
             }
         }
     }
@@ -370,6 +370,13 @@ struct SettingsView: View {
                         Toggle("Hide the status bar", isOn: $settings.hideStatusBar)
                         Toggle("Colour glow around the video", isOn: $settings.ambientGlow)
                             .onChange(of: settings.ambientGlow) { _ in model.viewer.pushSettings() }
+                        if settings.ambientGlow {
+                            Picker("Glow source (test)", selection: $settings.glowSource) {
+                                Text("Preview frames").tag(GlowSource.frames)
+                                Text("Video in the page").tag(GlowSource.page)
+                            }
+                            .onChange(of: settings.glowSource) { _ in model.viewer.pushSettings() }
+                        }
                     }
                 }
                 Section("Interface") {

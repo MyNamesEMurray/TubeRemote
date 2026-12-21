@@ -57,6 +57,11 @@ struct ViewerView: View {
                 ZStack(alignment: .trailing) {
                     Hosted(view: viewer.webView)
                         .scaleEffect(open ? max(geo.size.width - panel, 1) / max(geo.size.width, 1) : 1, anchor: .leading)
+                    if settings.ambientGlow && settings.glowSource == .frames {
+                        NativeGlow()
+                            .scaleEffect(open ? max(geo.size.width - panel, 1) / max(geo.size.width, 1) : 1, anchor: .leading)
+                            .allowsHitTesting(false)
+                    }
                     if open {
                         SwipeAway(onClose: closePanel) { sidePanel }
                             .frame(width: panel)
