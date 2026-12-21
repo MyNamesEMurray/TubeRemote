@@ -123,7 +123,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
       if (location.host.indexOf('youtube.com') < 0 || location.pathname !== '/watch') return;
       var post = function(o){ webkit.messageHandlers.yt.postMessage(o) };
       var want = true, started = false, alive = false, failed = false, ticks = 0;
-      var wl = '', wr = 1, sr = 0, pm = null, wc = null, wq = null, tc = 0, tq = 0, errored = false, gl = false, gc = null, gx = null, gn = 0;
+      var wl = '', wr = 1, sr = 0, pm = null, wc = null, wq = null, tc = 0, tq = 0, errored = false, gl = false, gc = null, gx = null;
       function mp(){ return document.getElementById('movie_player') }
       function cc(){
         try { return !!mp().isSubtitlesOn() } catch(e) {}
@@ -163,7 +163,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         '*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}' +
         'html,body{overflow:hidden!important;background:#000!important}' +
         // Colour glow: a small canvas over the page, cut out around the video so only the bars show it.
-        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none;background:rgba(120,0,200,.35)}';
+        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none;filter:blur(24px)}';
       document.documentElement.appendChild(css);
       ['selectstart','contextmenu'].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault() }, true) });
       function vid(){ return document.querySelector('#movie_player video') || document.querySelector('video') }
@@ -435,16 +435,13 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
                 var c = 'polygon(evenodd,0 0,' + W + 'px 0,' + W + 'px ' + H + 'px,0 ' + H + 'px,0 0,' + x + 'px ' + y + 'px,' +
                   (x + w) + 'px ' + y + 'px,' + (x + w) + 'px ' + (y + h) + 'px,' + x + 'px ' + (y + h) + 'px,' + x + 'px ' + y + 'px)';
                 gc.style.webkitClipPath = c; gc.style.clipPath = c;
+                // Without hiding and showing the canvas again the first clip is not painted until the setting is toggled.
+                gc.style.display = 'none'; void gc.offsetHeight; gc.style.display = 'block';
                 post({t:'log', m:'glow: page ' + W + 'x' + H + ', video ' + v.videoWidth + 'x' + v.videoHeight + ', bars ' + Math.round(x) + ' wide, ' + Math.round(y) + ' high'})
               }
               if (v.paused || v.readyState < 2) return;
               // Drawing a video that comes from another origin is allowed; only reading its pixels back is not.
               try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) { post({t:'log', m:'glow: draw failed ' + e}) }
-              if (gn++ % 20 === 0) {
-                var cs = getComputedStyle(gc), r = gc.getBoundingClientRect(), px = '';
-                try { px = gx.getImageData(24, 13, 1, 1).data.join(',') } catch(e) { px = 'unreadable ' + e }
-                post({t:'log', m:'glow: canvas ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' display ' + cs.display + ' z ' + cs.zIndex + ' centre pixel ' + px})
-              }
             }, 250)
           }
           if (gc) gc.style.display = gl ? 'block' : 'none' }
