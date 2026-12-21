@@ -163,7 +163,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         '*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}' +
         'html,body{overflow:hidden!important;background:#000!important}' +
         // Colour glow: a small canvas over the page, cut out around the video so only the bars show it.
-        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none;filter:blur(24px)}';
+        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none}';
       document.documentElement.appendChild(css);
       ['selectstart','contextmenu'].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault() }, true) });
       function vid(){ return document.querySelector('#movie_player video') || document.querySelector('video') }
