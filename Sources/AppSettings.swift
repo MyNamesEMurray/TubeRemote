@@ -1,7 +1,5 @@
 import SwiftUI
 
-enum GlowSource: String { case page, frames }
-
 final class AppSettings: ObservableObject {
     @Published var deviceName: String {
         didSet { UserDefaults.standard.set(deviceName, forKey: "deviceName") }
@@ -46,12 +44,6 @@ final class AppSettings: ObservableObject {
         didSet {
             UserDefaults.standard.set(ambientGlow, forKey: "ambientGlow")
             Log.add("setting ambientGlow = \(ambientGlow)")
-        }
-    }
-    @Published var glowSource: GlowSource {
-        didSet {
-            UserDefaults.standard.set(glowSource.rawValue, forKey: "glowSource")
-            Log.add("setting glowSource = \(glowSource.rawValue)")
         }
     }
     @Published var lockScreenControls: Bool {
@@ -104,7 +96,6 @@ final class AppSettings: ObservableObject {
         lockScreenControls = d.bool(forKey: "lockScreenControls")
         hideStatusBar = d.bool(forKey: "hideStatusBar")
         ambientGlow = d.bool(forKey: "ambientGlow")
-        glowSource = d.string(forKey: "glowSource").flatMap { GlowSource(rawValue: $0) } ?? .frames
         skipSeconds = min(max(d.object(forKey: "skipSeconds") as? Int ?? 10, 5), 30)
         captionLanguage = d.string(forKey: "captionLanguage") ?? ""
         hasOnboarded = d.bool(forKey: "hasOnboarded")

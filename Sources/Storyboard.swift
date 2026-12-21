@@ -56,14 +56,10 @@ final class Storyboard: ObservableObject {
         }
     }
 
-    func cellIndex(at t: Double) -> Int? {
+    func frame(at t: Double) -> UIImage? {
         guard let l = level else { return nil }
         let byTime = l.interval > 0 ? Int(t * 1000 / Double(l.interval)) : (duration > 0 ? Int(t / duration * Double(l.count)) : 0)
-        return max(0, min(byTime, l.count - 1))
-    }
-
-    func frame(at t: Double) -> UIImage? {
-        guard let l = level, let index = cellIndex(at: t) else { return nil }
+        let index = max(0, min(byTime, l.count - 1))
         let per = l.cols * l.rows
         let sheet = index / per
         guard let image = sheets[sheet] else {

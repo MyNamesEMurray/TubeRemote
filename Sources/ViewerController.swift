@@ -421,9 +421,16 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
           wl = o.lang || ''; wr = o.rate; wc = o.cc; wq = o.q; tc = 0; tq = 0;
           gl = !!o.glow;
           if (gl && !gc) {
-            gc = document.createElement('canvas'); gc.id = 'tr-glow'; gc.width = 48; gc.height = 27;
+            gc = document.createElement('canvas'); gc.id = 'tr-glow'; gc.width = 256; gc.height = 144;
             gx = gc.getContext('2d'); document.documentElement.appendChild(gc);
-            var key = '', bound = null, last = 0, lastLog = 0, bad = false;
+            var key = '', bound = null, last = 0, bad = false;
+            // Halving down and doubling back up blurs without a CSS filter, which made the whole canvas vanish on iPad.
+            var steps = [[240,135],[64,36],[16,9],[32,18],[64,36],[128,72]].map(function(d){
+              var c = document.createElement('canvas'); c.width = d[0]; c.height = d[1]; return c });
+            var fade = function(x0, y0, x1, y1, rx, ry, rw, rh){
+              var g = gx.createLinearGradient(x0, y0, x1, y1);
+              g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+              gx.fillStyle = g; gx.fillRect(rx, ry, rw, rh) };
             var glowFrame = function(){
               var v = vid(), now = performance.now();
               if (!gl || !v || !v.videoWidth || !v.videoHeight || now - last < 50) return;
@@ -433,21 +440,23 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
               var k = W + 'x' + H + ' ' + a.toFixed(3);
               if (k !== key) {
                 key = k;
-                var c = 'polygon(evenodd,0 0,' + W + 'px 0,' + W + 'px ' + H + 'px,0 ' + H + 'px,0 0,' + x + 'px ' + y + 'px,' +
-                  (x + w) + 'px ' + y + 'px,' + (x + w) + 'px ' + (y + h) + 'px,' + x + 'px ' + (y + h) + 'px,' + x + 'px ' + y + 'px)';
+                // One pixel over the video's edge on the sides with a bar, or a dark hairline shows between them.
+                var l = x > 0 ? x + 1 : 0, t = y > 0 ? y + 1 : 0, r = W - l, b = H - t;
+                var c = 'polygon(evenodd,0 0,' + W + 'px 0,' + W + 'px ' + H + 'px,0 ' + H + 'px,0 0,' + l + 'px ' + t + 'px,' +
+                  r + 'px ' + t + 'px,' + r + 'px ' + b + 'px,' + l + 'px ' + b + 'px,' + l + 'px ' + t + 'px)';
                 gc.style.webkitClipPath = c; gc.style.clipPath = c;
                 post({t:'log', m:'glow: page ' + W + 'x' + H + ', video ' + v.videoWidth + 'x' + v.videoHeight + ', bars ' + Math.round(x) + ' wide, ' + Math.round(y) + ' high'})
               }
               if (v.paused || v.readyState < 2) return;
               // Drawing a video that comes from another origin is allowed; only reading its pixels back is not.
-              try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) { if (!bad) post({t:'log', m:'glow: draw failed ' + e}); bad = true }
-              if (now - lastLog > 5000) {
-                lastLog = now;
-                var px = '';
-                try { px = gx.getImageData(24, 13, 1, 1).data.join(',') } catch(e) { px = 'unreadable' }
-                var cs = getComputedStyle(gc);
-                post({t:'log', m:'glow: centre pixel ' + px + ', display ' + cs.display + ', canvas ' + Math.round(gc.getBoundingClientRect().width) + 'x' + Math.round(gc.getBoundingClientRect().height)})
-              }
+              try {
+                var from = v;
+                steps.forEach(function(c){ c.getContext('2d').drawImage(from, 0, 0, c.width, c.height); from = c });
+                gx.drawImage(from, 0, 0, 256, 144);
+                var ex = 256 * x / W, ey = 144 * y / H;
+                if (ey > 0) { fade(0, 0, 0, ey, 0, 0, 256, ey); fade(0, 144, 0, 144 - ey, 0, 144 - ey, 256, ey) }
+                if (ex > 0) { fade(0, 0, ex, 0, 0, 0, ex, 144); fade(256, 0, 256 - ex, 0, 256 - ex, 0, ex, 144) }
+              } catch(e) { if (!bad) post({t:'log', m:'glow: draw failed ' + e}); bad = true }
             };
             // The callback follows the video's own frames; the timer covers a paused video and a replaced video element.
             setInterval(function(){
@@ -1230,7 +1239,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
     func pushSettings() {
         let cc = wantCaptions.map { "\($0)" } ?? "null"
         let q = wantQuality.map { "'\($0)'" } ?? "null"
-        js("__tr.set({rate:\(wantSpeed),cc:\(cc),q:\(q),lang:'\(settings.captionLanguage)',glow:\(settings.ambientGlow && settings.glowSource == .page)})")
+        js("__tr.set({rate:\(wantSpeed),cc:\(cc),q:\(q),lang:'\(settings.captionLanguage)',glow:\(settings.ambientGlow)})")
     }
 
     /// `__tr` only exists on a watch page; calls made on any other page do nothing.
