@@ -163,7 +163,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         '*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}' +
         'html,body{overflow:hidden!important;background:#000!important}' +
         // Colour glow: a small canvas over the page, cut out around the video so only the bars show it.
-        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none;filter:blur(24px)}';
+        '#tr-glow{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;pointer-events:none}';
       document.documentElement.appendChild(css);
       ['selectstart','contextmenu'].forEach(function(n){ document.addEventListener(n, function(e){ e.preventDefault() }, true) });
       function vid(){ return document.querySelector('#movie_player video') || document.querySelector('video') }
@@ -423,10 +423,11 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
           if (gl && !gc) {
             gc = document.createElement('canvas'); gc.id = 'tr-glow'; gc.width = 48; gc.height = 27;
             gx = gc.getContext('2d'); document.documentElement.appendChild(gc);
-            var key = '';
-            setInterval(function(){
-              var v = vid();
-              if (!gl || !v || !v.videoWidth || !v.videoHeight) return;
+            var key = '', bound = null, last = 0, bad = false;
+            var glowFrame = function(){
+              var v = vid(), now = performance.now();
+              if (!gl || !v || !v.videoWidth || !v.videoHeight || now - last < 50) return;
+              last = now;
               var W = innerWidth, H = innerHeight, a = v.videoWidth / v.videoHeight;
               var w = Math.min(W, H * a), h = w / a, x = (W - w) / 2, y = (H - h) / 2;
               var k = W + 'x' + H + ' ' + a.toFixed(3);
@@ -441,7 +442,17 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
               }
               if (v.paused || v.readyState < 2) return;
               // Drawing a video that comes from another origin is allowed; only reading its pixels back is not.
-              try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) { post({t:'log', m:'glow: draw failed ' + e}) }
+              try { gx.drawImage(v, 0, 0, 48, 27) } catch(e) { if (!bad) post({t:'log', m:'glow: draw failed ' + e}); bad = true }
+            };
+            // The callback follows the video's own frames; the timer covers a paused video and a replaced video element.
+            setInterval(function(){
+              var v = vid();
+              if (v && v !== bound && v.requestVideoFrameCallback) {
+                bound = v;
+                var cb = function(){ glowFrame(); if (bound === v) v.requestVideoFrameCallback(cb) };
+                v.requestVideoFrameCallback(cb)
+              }
+              glowFrame()
             }, 250)
           }
           if (gc) gc.style.display = gl ? 'block' : 'none' }
