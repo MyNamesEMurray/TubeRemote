@@ -509,7 +509,7 @@ final class ViewerController: NSObject, ObservableObject, WKScriptMessageHandler
         }, {capture: true, passive: false});
       });
       setInterval(function(){
-        var v = vid(); ticks++;
+        var v = vid(); if (want) ticks++;
         // YouTube's own error screen ("An error occurred", "Video unavailable"). A forced quality the device
         // cannot decode ends here, so forget it and let the app reload on Auto.
         var er = document.querySelector('.ytp-error');
